@@ -204,7 +204,7 @@ def passer_commande(request):
     print("===================================")
     print("PASSER COMMANDE")
     print("UTILISATEUR :", request.user)
-    print("EMAIL :", request.user.email)
+    print("EMAIL :", getattr(request.user, "email", ""))
     print("PANIER :", panier_session)
     print("===================================")
     if not panier_session:

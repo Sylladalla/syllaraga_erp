@@ -116,13 +116,22 @@
                         </a>
                     </li>
                     {% else %}
-                    <li class="nav-item">
-                        <span class="nav-link">
-                            <i class="bi bi-person-circle"></i>
-                            Bonjour {{ request.session.client_nom }}
-                        </span>
-                    </li>
-                    {% endif %}
+
+<li class="nav-item">
+    <span class="nav-link">
+        <i class="bi bi-person-circle"></i>
+        Bonjour {{ request.session.client_nom }}
+    </span>
+</li>
+
+<li class="nav-item">
+    <a class="nav-link" href="{% url 'deconnexion_client' %}">
+    <i class="bi bi-box-arrow-right"></i>
+    Se déconnecter
+</a>
+</li>
+
+{% endif %}
 
 
                 </ul>

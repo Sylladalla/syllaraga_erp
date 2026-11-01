@@ -102,14 +102,14 @@ def connexion_client(request):
 def accueil_clients(request):
     client_id = request.session.get("client_id")
 
-    if not client_id:
-        return redirect("connexion_client")
 
-    client = Client.objects.filter(pk=client_id).first()
+    if not client:
+     request.session.flush()
+    return redirect("connexion_client")
 
     if not client:
         request.session.flush()
-        return redirect("connexion_client")
+        return redirect("accueil_boutique")
 
     return render(
         request,
@@ -123,7 +123,7 @@ def deconnexion_client(request):
     request.session.pop("client_nom", None)
 
     messages.success(request, "Vous êtes déconnecté.")
-    return redirect("connexion_client")
+    return redirect("accueil")
 
 
 def mot_de_passe_oublie(request):
