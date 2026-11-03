@@ -90,10 +90,28 @@ Bonjour {{ client.prenom }} {{ client.nom }}
                                     </h4>
                                 </div>
 
-                                <a href="{% url 'detail_commande' commande.id %}"
-                                   class="btn btn-outline-success">
-                                    Voir les détails →
-                                </a>
+                                <div class="d-flex flex-wrap gap-2">
+
+    <a href="{% url 'detail_commande' commande.id %}"
+       class="btn btn-outline-success">
+        Voir les détails →
+    </a>
+
+    {% if commande.statut == "BROUILLON" %}
+
+        {% if not commande.paiement or commande.paiement.statut != "PAYE" %}
+
+            <a href="{% url 'payer_commande' commande.id %}"
+               class="btn btn-success">
+                <i class="bi bi-credit-card"></i>
+                Payer la commande
+            </a>
+
+        {% endif %}
+
+    {% endif %}
+
+</div>
                             </div>
 
                         </div>

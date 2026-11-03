@@ -7,9 +7,15 @@ import urllib3.util.connection as urllib3_connection
 # Utiliser IPv4 pour les connexions HTTP sortantes
 urllib3_connection.allowed_gai_family = lambda: socket.AF_INET
 
+PAYDUNYA_API_PREFIX = (
+    "api" if settings.PAYDUNYA_MODE == "live"
+    else "sandbox-api"
+)
+
+PAYDUNYA_BASE_URL = "https://app.paydunya.com"
+
 PAYDUNYA_CREATE_URL = (
-    "https://app.paydunya.com/"
-    "sandbox-api/v1/checkout-invoice/create"
+    f"{PAYDUNYA_BASE_URL}/{PAYDUNYA_API_PREFIX}/v1/checkout-invoice/create"
 )
 
 
@@ -130,9 +136,11 @@ def creer_facture_paydunya(
     return response.json()
 def verifier_paiement_paydunya(token):
 
+
     url = (
-        "https://app.paydunya.com/"
-        f"sandbox-api/v1/checkout-invoice/confirm/{token}"
+        f"{PAYDUNYA_BASE_URL}/"
+        f"{PAYDUNYA_API_PREFIX}/v1/checkout-invoice/confirm/"
+        f"{token}"
     )
 
     headers = {

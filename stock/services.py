@@ -24,9 +24,14 @@ def sortir_du_stock(produit, quantite, motif="Vente"):
         )
 
     # Récupérer le stock global
-    stock = Stock.objects.get(
+        stock = Stock.objects.filter(
         produit=produit
-    )
+    ).first()
+
+    if stock is None:
+        raise ValueError(
+            f"Aucun stock n'est enregistré pour {produit.nom}."
+        )
 
     # Vérifier le stock global
     if stock.quantite_disponible < quantite:

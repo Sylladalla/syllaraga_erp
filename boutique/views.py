@@ -13,10 +13,12 @@ from livraisons.models import ZoneLivraison
 from paiements.paydunya import verifier_paiement_paydunya
 from django.db import transaction
 from django.contrib.auth.decorators import login_required
+from paiements.paydunya import PAYDUNYA_BASE_URL, PAYDUNYA_API_PREFIX
 from django.shortcuts import render, get_object_or_404
 # from paiements.cinetpay import initialiser_paiement_cinetpay
 from paiements.paydunya import creer_facture_paydunya
 from django.views.decorators.csrf import csrf_exempt
+from stock.models import Stock
 import hashlib
 import json
 import requests
@@ -91,19 +93,55 @@ def panier(request):
         }
     )
 def ajouter_au_panier(request, produit_id):
+
     produit = get_object_or_404(Produit, id=produit_id)
+
     panier = request.session.get("panier", {})
     produit_id = str(produit_id)
+
     try:
         quantite = int(request.POST.get("quantite", 1))
     except (TypeError, ValueError):
         quantite = 1
+
     if quantite < 1:
         quantite = 1
-    panier[produit_id] = panier.get(produit_id, 0) + quantite
+
+    # Vérifier le stock disponible
+    stock = Stock.objects.filter(
+        produit=produit
+    ).first()
+
+    if stock is None or stock.quantite_disponible <= 0:
+        messages.error(
+            request,
+            f"{produit.nom} est actuellement en rupture de stock."
+        )
+        return redirect("panier")
+
+    # Tenir compte de la quantité déjà dans le panier
+    quantite_deja_ajoutee = int(panier.get(produit_id, 0))
+
+    nouvelle_quantite = quantite_deja_ajoutee + quantite
+
+    if nouvelle_quantite > stock.quantite_disponible:
+        messages.warning(
+            request,
+            f"Stock insuffisant pour {produit.nom}. "
+            f"Disponible : {stock.quantite_disponible}."
+        )
+        return redirect("panier")
+
+    panier[produit_id] = nouvelle_quantite
+
     request.session["panier"] = panier
     request.session.modified = True
-    print("PANIER APRES AJOUT :", request.session["panier"])
+
+    messages.success(
+        request,
+        f"{produit.nom} ajouté au panier."
+    )
+
     return redirect("panier")
 def augmenter_quantite(request, produit_id):
     panier = request.session.get(
@@ -209,6 +247,36 @@ def passer_commande(request):
     print("===================================")
     if not panier_session:
         return redirect("panier")
+        # ==============================
+    # VÉRIFICATION DU STOCK
+    # ==============================
+    for produit_id, quantite in panier_session.items():
+
+        produit = get_object_or_404(
+            Produit,
+            id=produit_id
+        )
+
+        stock = Stock.objects.filter(
+            produit=produit
+        ).first()
+
+        if stock is None or stock.quantite_disponible <= 0:
+            messages.error(
+                request,
+                f"{produit.nom} est en rupture de stock. "
+                "Veuillez le retirer de votre panier."
+            )
+            return redirect("panier")
+
+        if int(quantite) > stock.quantite_disponible:
+            messages.warning(
+                request,
+                f"Stock insuffisant pour {produit.nom}. "
+                f"Disponible : {stock.quantite_disponible}, "
+                f"demandé : {quantite}."
+            )
+            return redirect("panier")
     # ==============================
     # RÉCUPÉRER LE CLIENT
     # ==============================
@@ -420,6 +488,37 @@ def payer_commande(request, vente_id):
             "detail_commande",
             vente_id=commande.id
         )
+        # ==============================
+    # VÉRIFICATION DU STOCK AVANT PAIEMENT
+    # ==============================
+    for ligne in commande.lignes.select_related("produit"):
+
+        stock = Stock.objects.filter(
+            produit=ligne.produit
+        ).first()
+
+        if stock is None or stock.quantite_disponible <= 0:
+            messages.error(
+                request,
+                f"{ligne.produit.nom} est en rupture de stock. "
+                "Veuillez contacter le magasinier."
+            )
+            return redirect(
+                "detail_commande",
+                vente_id=commande.id
+            )
+
+        if ligne.quantite > stock.quantite_disponible:
+            messages.warning(
+                request,
+                f"Stock insuffisant pour {ligne.produit.nom}. "
+                f"Disponible : {stock.quantite_disponible}, "
+                f"demandé : {ligne.quantite}."
+            )
+            return redirect(
+                "detail_commande",
+                vente_id=commande.id
+            )
     # ==============================
     # AFFICHAGE DE LA PAGE
     # ==============================
@@ -479,7 +578,7 @@ def payer_commande(request, vente_id):
                 "La commande est confirmée."
             )
         except Exception as e:
-            
+
             print("ERREUR PAYDUNYA :", e)
 
             messages.error(
@@ -673,21 +772,12 @@ def paydunya_retour(request, vente_id):
         return redirect("detail_commande", vente_id=commande.id)
 
     try:
-        url = (
-            "https://app.paydunya.com/"
-            "sandbox-api/v1/checkout-invoice/confirm/"
-            f"{token}"
-        )
-        headers = {
-            "PAYDUNYA-MASTER-KEY": settings.PAYDUNYA_MASTER_KEY,
-            "PAYDUNYA-PRIVATE-KEY": settings.PAYDUNYA_PRIVATE_KEY,
-            "PAYDUNYA-TOKEN": settings.PAYDUNYA_TOKEN,
-            "Content-Type": "application/json",
-        }
-        response = requests.get(url, headers=headers, timeout=30)
-        response.raise_for_status()
-        resultat = response.json()
-        statut = str(resultat.get("status", "")).strip().lower()
+
+        resultat = verifier_paiement_paydunya(token)
+
+        statut = str(
+            resultat.get("status", "")
+        ).strip().lower()
 
         if statut == "completed":
             if paiement.statut != "PAYE":

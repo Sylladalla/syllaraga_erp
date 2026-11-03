@@ -475,54 +475,34 @@
 
         <!-- ACTIONS -->
 
-        <div class="text-center mt-5">
+<div class="text-center mt-5">
 
-            {% if commande.statut == "BROUILLON" %}
+    {% if commande.statut == "BROUILLON" %}
 
-                {% if not commande.paiement %}
-
-                    <a
-                        href="{% url 'payer_commande' commande.id %}"
-                        class="btn btn-success me-2"
-                    >
-
-                        <i class="bi bi-credit-card"></i>
-
-                        Payer la commande
-
-                    </a>
-
-                {% elif commande.paiement.statut == "ECHEC" %}
-
-                    <a
-                        href="{% url 'payer_commande' commande.id %}"
-                        class="btn btn-warning me-2"
-                    >
-
-                        <i class="bi bi-arrow-repeat"></i>
-
-                        Réessayer le paiement
-
-                    </a>
-
-                {% endif %}
-
-            {% endif %}
-
+        {% if not commande.paiement or commande.paiement.statut != "PAYE" %}
 
             <a
-                href="/mes-commandes/"
-                class="btn text-white"
-                style="background-color:#008C95;"
+                href="{% url 'payer_commande' commande.id %}"
+                class="btn btn-success btn-lg me-2"
             >
-
-                <i class="bi bi-arrow-left"></i>
-
-                Retour à mes commandes
-
+                <i class="bi bi-credit-card"></i>
+                Payer la commande
             </a>
 
-        </div>
+        {% endif %}
+
+    {% endif %}
+
+    <a
+        href="/mes-commandes/"
+        class="btn text-white"
+        style="background-color:#008C95;"
+    >
+        <i class="bi bi-arrow-left"></i>
+        Retour à mes commandes
+    </a>
+
+</div>
 
     </div>
 

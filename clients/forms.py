@@ -70,12 +70,19 @@ class InscriptionClientForm(forms.ModelForm):
 
 class ConnexionClientForm(forms.Form):
     telephone = forms.CharField(
-        label="Téléphone",
-        widget=forms.TextInput(attrs={"class": "form-control"}),
+        label="Téléphone ou adresse e-mail",
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "placeholder": "Votre téléphone ou votre e-mail",
+        }),
     )
+
     mot_de_passe = forms.CharField(
         label="Mot de passe",
-        widget=forms.PasswordInput(attrs={"class": "form-control"}),
+        widget=forms.PasswordInput(attrs={
+            "class": "form-control",
+            "placeholder": "Votre mot de passe",
+        }),
     )
 
 

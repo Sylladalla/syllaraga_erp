@@ -1,7 +1,11 @@
 
 from django.db import models
 from produits.models import Produit
-
+from stock.models import (
+    LotStock,
+    MouvementStock,
+    Stock
+)
 
 class Transformation(models.Model):
 
@@ -94,9 +98,8 @@ class Transformation(models.Model):
 
                 self.cout_total = cout_total
                 self.cout_unitaire = cout_unitaire
-                self.save()       
-            # Calcul du coût total de la transformation
-            cout_total = 0
+                self.save()
+
 
             for ligne in self.lignes.all():
 
@@ -139,6 +142,20 @@ class Transformation(models.Model):
                 quantite=self.quantite_produite,
                 motif=f"Production transformation {self.id}"
             )
+            # Création ou récupération du stock du produit final
+            stock, created = Stock.objects.get_or_create(
+                produit=self.produit,
+                defaults={
+                    "quantite_disponible": 0,
+                    "seuil_alerte": 10
+                }
+            )
+
+            # Mise à jour de la quantité disponible
+            stock.quantite_disponible += self.quantite_produite
+            stock.save()
+
+
 
             # Transformation terminée
             self.statut = 'TERMINEE'

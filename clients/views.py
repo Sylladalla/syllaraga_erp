@@ -52,12 +52,17 @@ def connexion_client(request):
         form = ConnexionClientForm(request.POST)
 
         if form.is_valid():
-            telephone = form.cleaned_data["telephone"].strip()
+            identifiant = form.cleaned_data["telephone"].strip()
             mot_de_passe = form.cleaned_data["mot_de_passe"]
 
-            client = Client.objects.filter(
-                telephone=telephone
-            ).first()
+            if "@" in identifiant:
+                client = Client.objects.filter(
+                    email__iexact=identifiant
+                ).first()
+            else:
+                client = Client.objects.filter(
+                    telephone=identifiant
+                ).first()
 
             if client and check_password(
                 mot_de_passe,
@@ -86,7 +91,7 @@ def connexion_client(request):
 
             messages.error(
                 request,
-                "Téléphone ou mot de passe incorrect.",
+                "E-mail ou téléphone ou mot de passe incorrect.",
             )
     else:
         form = ConnexionClientForm()
