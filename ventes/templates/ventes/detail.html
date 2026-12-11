@@ -1,296 +1,239 @@
-{% load static %}
+
 
 {% extends "base.html" %}
+{% load static %}
 
 {% block content %}
 
 {% if messages %}
-
-```
-{% for message in messages %}
-
-    <div class="alert alert-{{ message.tags }} mt-3">
-        {{ message }}
-    </div>
-
-{% endfor %}
-```
-
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} mt-3">
+            {{ message }}
+        </div>
+    {% endfor %}
 {% endif %}
 
 <div class="container mt-4">
 
-```
-<div class="card shadow">
+    <div class="card shadow">
 
-    <div class="card-header bg-primary text-white">
+        <div class="card-header bg-primary text-white">
+            <h3>Vente #{{ vente.id }}</h3>
+        </div>
 
-        <h3>
-            Vente #{{ vente.id }}
-        </h3>
+        <div class="card-body">
 
-    </div>
+            <p>
+                Client :
+                <strong>{{ vente.client.nom }}</strong>
+            </p>
 
+            <p>
+                Type :
+                {{ vente.get_type_vente_display }}
+            </p>
 
-    <div class="card-body">
+            <p>
+                Statut :
+                {{ vente.get_statut_display }}
+            </p>
 
-        <p>
-            Client :
-            <strong>{{ vente.client.nom }}</strong>
-        </p>
+            <p>
+                Montant :
+                <strong>{{ vente.montant_total }} FCFA</strong>
+            </p>
 
-        <p>
-            Type :
-            {{ vente.get_type_vente_display }}
-        </p>
+            <hr>
 
-        <p>
-            Statut :
-            {{ vente.get_statut_display }}
-        </p>
+            {% if vente.statut == "BROUILLON" %}
 
-        <p>
-            Montant :
-            <strong>{{ vente.montant_total }} FCFA</strong>
-        </p>
+                <h5 class="mb-3">
+                    🛒 Sélectionner un produit
+                </h5>
 
+                <div class="mb-4">
+                    <label class="form-label">
+                        Quantité
+                    </label>
 
-        <hr>
+                    <input type="number"
+                           id="quantite-produit"
+                           class="form-control"
+                           value="1"
+                           min="1"
+                           style="max-width: 150px;">
+                </div>
 
+                <form id="form-produit-direct">
+                    {% csrf_token %}
+                </form>
 
-        {% if vente.statut == "BROUILLON" %}
+                <div class="row">
 
-            <h5 class="mb-3">
-                🛒 Sélectionner un produit
-            </h5>
+                    {% for produit in produits %}
 
+                        <div class="col-md-3 col-sm-4 col-6 mb-4">
 
-            <!-- QUANTITE -->
+                            <div class="card h-100 shadow-sm produit-card"
+                                 data-produit-id="{{ produit.id }}"
+                                 style="cursor: pointer;">
 
-            <div class="mb-4">
+                                {% if produit.image %}
 
-                <label class="form-label">
-                    Quantité
-                </label>
+                                    <img src="{{ produit.image.url }}"
+                                         class="card-img-top"
+                                         style="height: 160px; object-fit: cover;"
+                                         alt="{{ produit.nom }}">
 
-                <input type="number"
-                       id="quantite-produit"
-                       class="form-control"
-                       value="1"
-                       min="1"
-                       style="max-width: 150px;">
+                                {% else %}
 
-            </div>
+                                    <div class="d-flex align-items-center justify-content-center bg-light"
+                                         style="height: 160px;">
 
+                                        📦 Pas d'image
 
-            <!-- FORMULAIRE CSRF -->
+                                    </div>
 
-            <form id="form-produit-direct">
+                                {% endif %}
 
-                {% csrf_token %}
+                                <div class="card-body text-center">
 
-            </form>
+                                    <h6>{{ produit.nom }}</h6>
 
-
-            <!-- PRODUITS -->
-
-            <div class="row">
-
-                {% for produit in produits %}
-
-                    <div class="col-md-3 col-sm-4 col-6 mb-4">
-
-                        <div class="card h-100 shadow-sm produit-card"
-                             data-produit-id="{{ produit.id }}"
-                             style="cursor: pointer;">
-
-                            {% if produit.image %}
-
-                                <img src="{% static produit.image.name %}"
-                                     class="card-img-top"
-                                     style="height: 160px; object-fit: cover;"
-                                     alt="{{ produit.nom }}">
-
-                            {% else %}
-
-                                <div class="d-flex align-items-center justify-content-center bg-light"
-                                     style="height: 160px;">
-
-                                    📦 Pas d'image
+                                    <strong class="text-success">
+                                        {{ produit.prix_vente }} FCFA
+                                    </strong>
 
                                 </div>
-
-                            {% endif %}
-
-
-                            <div class="card-body text-center">
-
-                                <h6>
-                                    {{ produit.nom }}
-                                </h6>
-
-                                <strong class="text-success">
-                                    {{ produit.prix_vente }} FCFA
-                                </strong>
 
                             </div>
 
                         </div>
 
-                    </div>
+                    {% empty %}
 
-                {% empty %}
+                        <div class="alert alert-warning">
+                            Aucun produit disponible.
+                        </div>
 
-                    <div class="alert alert-warning">
-                        Aucun produit disponible.
-                    </div>
+                    {% endfor %}
 
-                {% endfor %}
+                </div>
+
+                <hr>
+
+            {% endif %}
+
+            <!-- PRODUITS VENDUS -->
+
+            <h5 class="mb-3">
+                🧾 Produits vendus
+            </h5>
+
+            <table class="table table-bordered">
+
+                <thead>
+                    <tr>
+                        <th>Produit</th>
+                        <th>Quantité</th>
+                        <th>Prix unitaire</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for ligne in lignes %}
+
+                        <tr>
+                            <td>{{ ligne.produit.nom }}</td>
+
+                            <td>{{ ligne.quantite }}</td>
+
+                            <td>
+                                {{ ligne.prix_unitaire }} FCFA
+                            </td>
+
+                            <td>
+                                {{ ligne.quantite|floatformat:2 }} ×
+                                {{ ligne.prix_unitaire }} FCFA
+                            </td>
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="4" class="text-center">
+                                Aucun produit ajouté.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            <!-- ACTIONS -->
+
+            <div class="mt-4">
+
+                {% if vente.statut == "BROUILLON" %}
+
+                    <a href="{% url 'confirmer_vente' vente.id %}"
+                       class="btn btn-success">
+
+                        ✅ Confirmer la vente
+
+                    </a>
+
+                    <a href="{% url 'annuler_vente' vente.id %}"
+                       class="btn btn-danger">
+
+                        ❌ Annuler la vente
+
+                    </a>
+
+                {% elif vente.statut == "CONFIRMEE" %}
+
+                    <a href="{% url 'effectuer_paiement' vente.id %}"
+                       class="btn btn-primary">
+
+                        💳 Effectuer le paiement
+
+                    </a>
+
+                    {% if vente.type_vente == "EN_LIGNE" %}
+
+                        <a href="{% url 'gerer_livraison' vente.id %}"
+                           class="btn btn-warning">
+
+                            🚚 Gérer la livraison
+
+                        </a>
+
+                    {% endif %}
+
+                    {% if vente.paiement.statut == "PAYE" %}
+
+                        <a href="{% url 'imprimer_facture' vente.facture.id %}"
+                           class="btn btn-danger">
+
+                            🧾 Imprimer la facture
+
+                        </a>
+
+                    {% endif %}
+
+                {% endif %}
 
             </div>
 
-
-            <hr>
-
-        {% endif %}
-
-
-        <!-- PRODUITS VENDUS -->
-
-        <h5 class="mb-3">
-            🧾 Produits vendus
-        </h5>
-
-
-        <table class="table table-bordered">
-
-            <thead>
-
-                <tr>
-
-                    <th>Produit</th>
-
-                    <th>Quantité</th>
-
-                    <th>Prix unitaire</th>
-
-                    <th>Total</th>
-
-                </tr>
-
-            </thead>
-
-
-            <tbody>
-
-                {% for ligne in lignes %}
-
-                    <tr>
-
-                        <td>
-                            {{ ligne.produit.nom }}
-                        </td>
-
-                        <td>
-                            {{ ligne.quantite }}
-                        </td>
-
-                        <td>
-                            {{ ligne.prix_unitaire }} FCFA
-                        </td>
-
-                        <td>
-                            {{ ligne.quantite|floatformat:2 }} ×
-                            {{ ligne.prix_unitaire }} FCFA
-                        </td>
-
-                    </tr>
-
-                {% empty %}
-
-                    <tr>
-
-                        <td colspan="4"
-                            class="text-center">
-
-                            Aucun produit ajouté.
-
-                        </td>
-
-                    </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-
-        <!-- ACTIONS -->
-
-        <!-- ACTIONS -->
-
-<div class="mt-4">
-
-    {% if vente.statut == "BROUILLON" %}
-
-        <a href="{% url 'confirmer_vente' vente.id %}"
-           class="btn btn-success">
-
-            ✅ Confirmer la vente
-
-        </a>
-
-        <a href="{% url 'annuler_vente' vente.id %}"
-           class="btn btn-danger">
-
-            ❌ Annuler la vente
-
-        </a>
-
-    {% elif vente.statut == "CONFIRMEE" %}
-
-        <a href="{% url 'effectuer_paiement' vente.id %}"
-           class="btn btn-primary">
-
-            💳 Effectuer le paiement
-
-        </a>
-
-        {% if vente.type_vente == "EN_LIGNE" %}
-
-            <a href="{% url 'gerer_livraison' vente.id %}"
-               class="btn btn-warning">
-
-                🚚 Gérer la livraison
-
-            </a>
-
-        {% endif %}
-        {% if vente.paiement.statut == "PAYE" %}
-
-    <a href="{% url 'imprimer_facture' vente.facture.id %}"
-       class="btn btn-danger">
-
-        🧾 Imprimer la facture
-
-    </a>
-
-{% endif %}
-
-    {% endif %}
-
-</div>
-
+        </div>
 
     </div>
 
 </div>
-```
-
-</div>
-
-<!-- JAVASCRIPT -->
 
 {% if vente.statut == "BROUILLON" %}
 
@@ -312,7 +255,6 @@ document.querySelectorAll(".produit-card").forEach(function(card) {
                 '[name=csrfmiddlewaretoken]'
             ).value;
 
-
         if (!quantite || quantite < 1) {
 
             alert("Veuillez saisir une quantité valide.");
@@ -320,7 +262,6 @@ document.querySelectorAll(".produit-card").forEach(function(card) {
             return;
 
         }
-
 
         fetch(
             "{% url 'ajouter_produit_direct' vente.id %}",
